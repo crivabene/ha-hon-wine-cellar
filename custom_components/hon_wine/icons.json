@@ -39,6 +39,18 @@
     "sensor": {
       "error": {
         "default": "mdi:alert-circle-outline"
+      },
+      "zone_1_target": {
+        "default": "mdi:thermometer-check"
+      },
+      "zone_2_target": {
+        "default": "mdi:thermometer-check"
+      },
+      "upper_target": {
+        "default": "mdi:thermometer-check"
+      },
+      "lower_target": {
+        "default": "mdi:thermometer-check"
       }
     }
   }

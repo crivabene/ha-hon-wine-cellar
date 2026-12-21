@@ -60,6 +60,18 @@
       },
       "lower_humidity": {
         "name": "Humidade zona inferior"
+      },
+      "zone_1_target": {
+        "name": "Temperatura definida zona 1"
+      },
+      "zone_2_target": {
+        "name": "Temperatura definida zona 2"
+      },
+      "upper_target": {
+        "name": "Temperatura definida zona superior"
+      },
+      "lower_target": {
+        "name": "Temperatura definida zona inferior"
       }
     },
     "number": {

@@ -60,6 +60,18 @@
       },
       "lower_humidity": {
         "name": "Luchtvochtigheid onderste zone"
+      },
+      "zone_1_target": {
+        "name": "Doeltemperatuur zone 1"
+      },
+      "zone_2_target": {
+        "name": "Doeltemperatuur zone 2"
+      },
+      "upper_target": {
+        "name": "Doeltemperatuur bovenste zone"
+      },
+      "lower_target": {
+        "name": "Doeltemperatuur onderste zone"
       }
     },
     "number": {

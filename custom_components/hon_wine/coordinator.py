@@ -73,9 +73,10 @@ def same(a: str | None, b: str | None) -> bool:
 class Program:
     """A zone program as the app offers it.
 
-    Base programs (red, white, sparkling) carry a code and a target range. Recipes
-    (iot_rose, iot_whisky, ...) only fix a temperature: the cellar then runs the base
-    program whose range holds it, so the cellar alone cannot tell a recipe apart.
+    Base programs (red, white, sparkling) carry a code and a target range; on some models
+    (HWS34GGH1) the range is a single temperature. Recipes (iot_rose, iot_whisky, ...) only
+    fix a temperature: the cellar then runs the base program whose range holds it, so the
+    cellar alone cannot tell a recipe apart.
     """
 
     key: str  # "red", "iot_rose"
@@ -115,9 +116,11 @@ def parse_programs(commands: dict) -> dict[str, Program]:
         if code.get("typology") == "fixed" and target.get("typology") == "range":
             low, high = _whole(target["minimumValue"]), _whole(target["maximumValue"])
             default, program_code = _whole(target["defaultValue"]), code["fixedValue"]
-        elif "prCode" not in params and target.get("typology") == "fixed":
+        elif target.get("typology") == "fixed" and (
+            "prCode" not in params or code.get("typology") == "fixed"
+        ):
             low = high = default = _whole(target["fixedValue"])
-            program_code = None
+            program_code = code.get("fixedValue")
         else:
             continue
         programs[key] = Program(key, name, program_code, low, high, default, ancillary)
@@ -283,6 +286,10 @@ class WineCellarCoordinator(DataUpdateCoordinator[dict[str, str]]):
             self._pending |= {
                 key: (value, now + PENDING_TTL) for key, value in command.parameters.items()
             }
+            if not self.adjustable:
+                # Their program code drops back to 0 by itself: the target is what counts
+                codes = {keys["program"] for keys in ZONES.values()}
+                untouched = [k for k in untouched if k not in codes]
             self._guard = {k: self.data[k] for k in untouched if self.data.get(k) not in (None, "")}
             self._guard_until = now + GUARD_TTL
             self.async_set_updated_data(self.data | command.parameters)
@@ -318,15 +325,25 @@ class WineCellarCoordinator(DataUpdateCoordinator[dict[str, str]]):
             return "upper" if zone == 1 else "lower"
         return f"zone_{zone}"
 
+    @property
+    def adjustable(self) -> bool:
+        """Whether any program lets the target be chosen, instead of fixing it."""
+        return any(p.low < p.high for p in self.programs.values())
+
     def zone_program(self, zone: int) -> Program | None:
         """The recipe last chosen while its temperature still holds, else the base program."""
+        target = setpoint(self.data.get(ZONES[zone]["target"]))
         recipe = self.programs.get(self._recipes.get(zone, ""))
-        if recipe and setpoint(self.data.get(ZONES[zone]["target"])) == recipe.default:
+        if recipe and target == recipe.default:
             return recipe
         code = self.data.get(ZONES[zone]["program"])
-        return next(
-            (p for p in self.programs.values() if p.code is not None and p.code == code), None
-        )
+        base = [p for p in self.programs.values() if not p.recipe]
+        if not self.adjustable:
+            # The HWS34GGH1 reports prCode 0 even after a program was started: the target
+            # tells the program, the code only breaks a tie
+            base = [p for p in base if p.default == target]
+            return next((p for p in base if p.code == code), base[0] if base else None)
+        return next((p for p in base if p.code == code), None)
 
     async def async_set_zone(self, zone: int, program: Program, temperature: int) -> None:
         if not program.fits(temperature):

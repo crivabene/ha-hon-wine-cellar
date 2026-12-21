@@ -60,6 +60,18 @@
       },
       "lower_humidity": {
         "name": "Wilgotność strefy dolnej"
+      },
+      "zone_1_target": {
+        "name": "Temperatura zadana strefy 1"
+      },
+      "zone_2_target": {
+        "name": "Temperatura zadana strefy 2"
+      },
+      "upper_target": {
+        "name": "Temperatura zadana strefy górnej"
+      },
+      "lower_target": {
+        "name": "Temperatura zadana strefy dolnej"
       }
     },
     "number": {

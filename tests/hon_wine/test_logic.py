@@ -34,6 +34,15 @@ def test_parse_recipes():
     }
 
 
+def test_parse_fixed_temperature_programs():
+    """HWS34GGH1: a program code and a fixed temperature is a base program, not a recipe."""
+    programs = parse_programs(fixtures.SINGLE_ZONE_COMMANDS)
+    assert {k: (p.code, p.low, p.high, p.default, p.recipe) for k, p in programs.items()} == {
+        "red": ("1", 16, 16, 16, False),
+        "white": ("2", 12, 12, 12, False),
+    }
+
+
 def test_parse_programs_without_definitions():
     assert parse_programs({}) == {}
 

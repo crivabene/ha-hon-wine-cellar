@@ -401,6 +401,68 @@ async def test_single_zone_cellar(hass, cloud, config_entry):
     assert cloud.sent[-1]["parameters"] == {"prCode": "1", "tempSel": "18"}
 
 
+@pytest.fixture
+async def fixed_entry(hass, cloud, config_entry):
+    """An HWS34GGH1: one zone, programs with a fixed temperature, prCode always 0."""
+    cloud.client.appliances.return_value = [fixtures.SINGLE_ZONE_APPLIANCE]
+    cloud.client.commands.return_value = fixtures.SINGLE_ZONE_COMMANDS
+    cloud.client.history.return_value = []
+    cloud.state = dict(fixtures.SINGLE_ZONE_STATE)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    return config_entry
+
+
+async def test_fixed_programs_entities(hass, fixed_entry):
+    program = hass.states.get("select.my_cellar_zone_1_program")
+    assert program.state == "white"  # from the 12 °C target: prCode is 0
+    assert program.attributes["options"] == ["white", "red"]
+    # Only 12 and 16 °C exist: the target is shown, not offered as a number
+    assert hass.states.get("sensor.my_cellar_zone_1_target_temperature").state == "12"
+    assert hass.states.get("number.my_cellar_zone_1_target_temperature") is None
+
+
+async def test_fixed_program_sent_like_the_app(hass, fixed_entry, cloud, next_poll):
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {"entity_id": "select.my_cellar_zone_1_program", "option": "red"},
+        blocking=True,
+    )
+    assert cloud.sent == [
+        {
+            "command": "startProgram",
+            "parameters": {"prCode": "1", "tempSel": "16"},
+            "ancillary": APP_ANCILLARY,
+            "program": "PROGRAMS.WC.RED",
+        }
+    ]
+    assert hass.states.get("select.my_cellar_zone_1_program").state == "red"
+    assert hass.states.get("sensor.my_cellar_zone_1_target_temperature").state == "16"
+    # Later the cloud reports the new target, still with prCode 0
+    cloud.state["tempSel"] = "16.1"
+    await next_poll()
+    assert hass.states.get("select.my_cellar_zone_1_program").state == "red"
+    assert ir.async_get(hass).issues == {}
+
+
+async def test_fixed_program_unknown_at_other_targets(hass, fixed_entry, cloud, next_poll):
+    cloud.state["tempSel"] = "13.9"
+    await next_poll()
+    assert hass.states.get("select.my_cellar_zone_1_program").state == "unknown"
+    assert hass.states.get("sensor.my_cellar_zone_1_target_temperature").state == "14"
+
+
+async def test_adjustable_cellar_has_no_target_sensor(hass, entry):
+    assert hass.states.get("sensor.my_cellar_upper_zone_target_temperature") is None
+
+
+async def test_program_not_guessed_from_target_when_adjustable(hass, entry, cloud, next_poll):
+    cloud.state["prCode"] = "0"
+    await next_poll()
+    assert hass.states.get("select.my_cellar_upper_zone_program").state == "unknown"
+
+
 async def test_polls_every_five_minutes(hass, entry, cloud, advance):
     before = cloud.snapshots
     await advance(timedelta(minutes=4))
@@ -490,3 +552,40 @@ async def test_existing_entity_ids_kept_after_rename(hass, cloud, config_entry):
     await hass.async_block_till_done()
     assert hass.states.get("sensor.my_cellar_zone_1_temperature") is not None
     assert hass.states.get("sensor.my_cellar_upper_zone_temperature") is None
+
+
+async def test_fixed_program_then_light_raises_no_alarm(hass, fixed_entry, cloud, advance):
+    """prCode goes back to 0 by itself: not a side effect of the light."""
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {"entity_id": "select.my_cellar_zone_1_program", "option": "red"},
+        blocking=True,
+    )
+    cloud.state["tempSel"] = "16.1"
+    await advance(timedelta(seconds=16))
+    await advance(timedelta(seconds=110))
+    await hass.services.async_call(
+        "light", "turn_on", {"entity_id": "light.my_cellar_light"}, blocking=True
+    )
+    cloud.state["lightStatus"] = "1"
+    await advance(timedelta(seconds=16))
+    assert ir.async_get(hass).issues == {}
+    assert hass.states.get("select.my_cellar_zone_1_program").state == "red"
+
+
+async def test_fixed_program_follows_target_over_sent_code(hass, fixed_entry, cloud, advance):
+    """A program changed in the app right after ours shows up, whatever code we sent."""
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {"entity_id": "select.my_cellar_zone_1_program", "option": "red"},
+        blocking=True,
+    )
+    cloud.state["tempSel"] = "16.1"
+    await advance(timedelta(seconds=16))
+    cloud.state["tempSel"] = "12.2"
+    await advance(timedelta(seconds=61))
+    await fixed_entry.runtime_data[0].async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get("select.my_cellar_zone_1_program").state == "white"

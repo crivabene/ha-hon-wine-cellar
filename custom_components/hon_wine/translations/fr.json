@@ -60,6 +60,18 @@
       },
       "lower_humidity": {
         "name": "Humidité zone inférieure"
+      },
+      "zone_1_target": {
+        "name": "Température de consigne zone 1"
+      },
+      "zone_2_target": {
+        "name": "Température de consigne zone 2"
+      },
+      "upper_target": {
+        "name": "Température de consigne zone supérieure"
+      },
+      "lower_target": {
+        "name": "Température de consigne zone inférieure"
       }
     },
     "number": {

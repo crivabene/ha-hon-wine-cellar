@@ -42,6 +42,7 @@ Per cellar:
 - **Upper/lower zone program** (select): red 13–20 °C, white 9–12 °C, sparkling 5–8 °C, plus the app's
   recipes (rosé 6, champagne 6, dessert 8, fortified 15, whisky 17 °C)
 - **Upper/lower zone target temperature** (number, 5–20 °C): the program follows from the range
+  that holds it. On models whose programs fix the temperature it is a read-only sensor instead
 - **Upper/lower zone temperature** and **humidity**, **room temperature**, **error code** (sensors)
 - **Light**
 - **Connectivity** (binary sensor, diagnostic): whether the cellar is online in the hOn cloud
@@ -56,6 +57,7 @@ On a cellar with one zone, or more than two, zones are numbered instead of upper
 | HWS42GDAU1 | **Tested**: everything above, including recipes |
 | HWS77GDAU1 | Expected to work: same behaviour reported in [Andre0512/hon#238](https://github.com/Andre0512/hon/issues/238), not yet confirmed |
 | Model id 666 ("WC666") | Expected to work: same parameters reported in [hon-revived#78](https://github.com/mmalolepszy/hon-revived/pull/78), not yet confirmed |
+| HWS34GGH1 (one zone) | Readings and light **confirmed** in [#1](https://github.com/crivabene/ha-hon-wine-cellar/issues/1). Two programs with a fixed temperature, red 16 °C and white 12 °C: choosing them from Home Assistant is not yet confirmed |
 
 Other hOn wine cellars (appliance type `WC`) may work too: programs and zones are read from the
 cloud for each model. If you try one, please report how it went with the
@@ -174,8 +176,8 @@ keep their original `zone_1` / `zone_2` IDs.
   read. See [Updating more or less often](#updating-more-or-less-often).
 
 - When the cellar drops off its Wi-Fi, **Connectivity** turns off and the sensors keep the last
-  values the cloud has, so you can see when it went quiet; light, program and target become
-  unavailable until it is back, because a command could not reach it. If the hOn cloud itself
+  values the cloud has, so you can see when it went quiet; light, program and target (where it
+  can be set) become unavailable until it is back, because a command could not reach it. If the hOn cloud itself
   cannot be reached, every entity is unavailable. An automation on Connectivity being off for an
   hour or so is a good way to hear about it.
 

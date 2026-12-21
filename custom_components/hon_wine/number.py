@@ -23,7 +23,7 @@ async def async_setup_entry(
     async_add_entities(
         ZoneTarget(cellar, zone)
         for cellar in entry.runtime_data
-        if cellar.programs
+        if cellar.adjustable
         for zone, keys in ZONES.items()
         if keys["target"] in cellar.data
     )

@@ -116,6 +116,48 @@ COMMANDS = {
     },
 }
 
+# HWS34GGH1 (issue #1): one zone, two programs, each with its own fixed temperature
+SINGLE_ZONE_APPLIANCE = APPLIANCE | {
+    "applianceModelId": 14131,
+    "modelName": "HWS34GGH1",
+    "series": "475Series3",
+    "fwVersion": "6.8.0",
+}
+SINGLE_ZONE_COMMANDS = {
+    "resultCode": "0",
+    "applianceModel": {"options": {}},
+    "settings": {
+        "setParameters": {
+            "parameters": {
+                "lightStatus": _range("0", "0", "1"),
+                "tempSel": _range("12", "5", "20"),
+                "tempUnit": _range("0", "0", "1"),
+            }
+        }
+    },
+    "startProgram": {
+        "PROGRAMS.WC.RED": {
+            "parameters": {"prCode": _fixed("1"), "tempSel": _fixed("16")},
+            "ancillaryParameters": _ANCILLARY,
+        },
+        "PROGRAMS.WC.WHITE": {
+            "parameters": {"prCode": _fixed("2"), "tempSel": _fixed("12")},
+            "ancillaryParameters": _ANCILLARY,
+        },
+    },
+}
+# It reports prCode 0 whatever program was started
+SINGLE_ZONE_STATE = {
+    "errors": "00",
+    "lightStatus": "0",
+    "machMode": "0",
+    "prCode": "0",
+    "temp": "12.8",
+    "tempEnv": "19.4",
+    "tempSel": "12.2",
+    "tempUnit": "0",
+}
+
 STATE = {
     "errors": "00",
     "humidityZ1": "47",

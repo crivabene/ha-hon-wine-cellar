@@ -60,6 +60,18 @@
       },
       "lower_humidity": {
         "name": "Luftfeuchtigkeit untere Zone"
+      },
+      "zone_1_target": {
+        "name": "Solltemperatur Zone 1"
+      },
+      "zone_2_target": {
+        "name": "Solltemperatur Zone 2"
+      },
+      "upper_target": {
+        "name": "Solltemperatur obere Zone"
+      },
+      "lower_target": {
+        "name": "Solltemperatur untere Zone"
       }
     },
     "number": {

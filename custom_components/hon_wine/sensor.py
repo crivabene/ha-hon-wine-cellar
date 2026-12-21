@@ -1,4 +1,4 @@
-"""Zone temperatures and humidity, room temperature, error code."""
+"""Zone temperatures, humidity and fixed targets, room temperature, error code."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import HonWineConfigEntry
 from .const import ZONES
-from .coordinator import WineCellarEntity, to_float
+from .coordinator import WineCellarEntity, setpoint, to_float
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -78,6 +78,13 @@ async def async_setup_entry(
         for cellar in entry.runtime_data
         for description in _descriptions(cellar)
     )
+    # Where the target can be set, the number entity shows it
+    async_add_entities(
+        ZoneTargetSensor(cellar, zone)
+        for cellar in entry.runtime_data
+        if not cellar.adjustable
+        for zone in cellar.zones
+    )
 
 
 class CellarSensor(WineCellarEntity, SensorEntity):
@@ -92,3 +99,23 @@ class CellarSensor(WineCellarEntity, SensorEntity):
     @property
     def native_value(self) -> float | str | None:
         return to_float(self.raw) if self.entity_description.numeric else self.raw
+
+
+class ZoneTargetSensor(CellarSensor):
+    """Target of a zone whose programs fix the temperature: it follows from the program."""
+
+    def __init__(self, cellar, zone: int) -> None:
+        super().__init__(
+            cellar,
+            CellarSensorDescription(
+                key=ZONES[zone]["target"],
+                translation_key=f"{cellar.zone_name(zone)}_target",
+                device_class=SensorDeviceClass.TEMPERATURE,
+                native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+                suggested_display_precision=0,
+            ),
+        )
+
+    @property
+    def native_value(self) -> int | None:
+        return setpoint(self.raw)
