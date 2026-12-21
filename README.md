@@ -55,9 +55,9 @@ On a cellar with one zone, or more than two, zones are numbered instead of upper
 | Model | Status |
 |---|---|
 | HWS42GDAU1 | **Tested**: everything above, including recipes |
+| HWS34GGH1 (one zone) | **Tested** by its owner in [#1](https://github.com/crivabene/ha-hon-wine-cellar/issues/1): two programs with a fixed temperature, red 16 °C and white 12 °C; no recipes, no humidity sensor |
 | HWS77GDAU1 | Expected to work: same behaviour reported in [Andre0512/hon#238](https://github.com/Andre0512/hon/issues/238), not yet confirmed |
 | Model id 666 ("WC666") | Expected to work: same parameters reported in [hon-revived#78](https://github.com/mmalolepszy/hon-revived/pull/78), not yet confirmed |
-| HWS34GGH1 (one zone) | Readings and light **confirmed** in [#1](https://github.com/crivabene/ha-hon-wine-cellar/issues/1). Two programs with a fixed temperature, red 16 °C and white 12 °C: choosing them from Home Assistant is not yet confirmed |
 
 Other hOn wine cellars (appliance type `WC`) may work too: programs and zones are read from the
 cloud for each model. If you try one, please report how it went with the
